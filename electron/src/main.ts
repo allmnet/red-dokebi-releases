@@ -17,6 +17,7 @@ import type {
     HfModel,
     ModelBinding,
     AgentRuntimeProfile,
+    AgentEditorState,
     WorkflowStep,
     WorkflowEditorState,
     RedAuthStatus,
@@ -380,6 +381,7 @@ function resolveWorkflowInstructions(agents: AgentRuntimeProfile[], workflow: Wo
 let activeScan: ChildProcessWithoutNullStreams | null = null;
 let win: BrowserWindow | null = null;
 let workflowWindow: BrowserWindow | null = null;
+let agentEditorWindow: BrowserWindow | null = null;
 
 function runSessionsFile() {
     return path.join(RED_CONFIG_DIR, 'run-sessions.json');
@@ -846,6 +848,44 @@ function registerIpc() {
     ipcMain.handle('rd:workflow:save', (_e, state: WorkflowEditorState) => {
         if (!win || win.isDestroyed()) return { ok: false };
         win.webContents.send('rd:workflow:updated', state);
+        return { ok: true };
+    });
+    ipcMain.handle('rd:agent-editor:open', (_e, state: AgentEditorState) => {
+        if (agentEditorWindow && !agentEditorWindow.isDestroyed()) {
+            agentEditorWindow.webContents.send('rd:agent-editor:init', state);
+            agentEditorWindow.focus();
+            return { ok: true };
+        }
+        agentEditorWindow = new BrowserWindow({
+            width: 680,
+            height: 820,
+            minWidth: 560,
+            minHeight: 600,
+            parent: win || undefined,
+            show: false,
+            title: `Red Dokebi — ${state.agent.name}`,
+            backgroundColor: '#0f1115',
+            autoHideMenuBar: true,
+            webPreferences: {
+                preload: path.join(__dirname, 'preload.js'),
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true,
+                webSecurity: true,
+            },
+        });
+        agentEditorWindow.removeMenu();
+        agentEditorWindow.loadFile(path.join(__dirname, '..', 'agent.html'));
+        agentEditorWindow.once('ready-to-show', () => {
+            agentEditorWindow?.webContents.send('rd:agent-editor:init', state);
+            agentEditorWindow?.show();
+        });
+        agentEditorWindow.on('closed', () => { agentEditorWindow = null; });
+        return { ok: true };
+    });
+    ipcMain.handle('rd:agent-editor:save', (_e, state: AgentEditorState) => {
+        if (!win || win.isDestroyed()) return { ok: false };
+        win.webContents.send('rd:agent-editor:updated', state);
         return { ok: true };
     });
     ipcMain.handle('rd:cli-info', (): CliInfo => ({

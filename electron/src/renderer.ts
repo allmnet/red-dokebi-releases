@@ -1885,116 +1885,6 @@ function renderSettings(content: HTMLElement) {
     modelCard.appendChild(profiles);
     content.appendChild(modelCard);
 
-    const agentCard = h('div', 'card');
-    agentCard.appendChild(h('h3', undefined, '에이전트별 Think / Act / Verify 모델'));
-    const selected = state.agents[state.selectedAgent];
-    if (!selected) {
-        agentCard.appendChild(h('div', 'kv', '오른쪽에서 에이전트를 선택하세요.'));
-    } else {
-        const models = ensureAgentModels(selected);
-        const nameField = h('div', 'field');
-        nameField.appendChild(h('label', undefined, state.language === 'ko' ? '에이전트 이름' : 'Agent name'));
-        const nameInput = h('input');
-        nameInput.type = 'text';
-        nameInput.value = selected.name;
-        nameInput.addEventListener('input', () => {
-            selected.name = nameInput.value;
-            renderAgents();
-        });
-        nameField.appendChild(nameInput);
-        agentCard.appendChild(nameField);
-        const roleField = h('div', 'field');
-        roleField.appendChild(h('label', undefined, state.language === 'ko' ? '역할 / 시스템 역할' : 'Role / system role'));
-        const roleInput = h('input');
-        roleInput.type = 'text';
-        roleInput.value = selected.role;
-        roleInput.addEventListener('input', () => { selected.role = roleInput.value; renderAgents(); });
-        roleField.appendChild(roleInput);
-        agentCard.appendChild(roleField);
-        const promptSection = h('section', 'agent-policy-editor');
-        promptSection.appendChild(h('h4', undefined, state.language === 'ko' ? '에이전트 지시' : 'Agent instructions'));
-        promptSection.appendChild(h('div', 'workflow-help', state.language === 'ko'
-            ? '시스템 프롬프트는 행동과 출력 형식을 정하고, 안전 정책은 허용 범위와 금지 행동을 별도로 제한합니다. Rust core의 하드 정책은 이 설정으로 완화할 수 없습니다.'
-            : 'The system prompt defines behavior and output. The safety policy separately limits scope and prohibited actions. Rust core hard controls cannot be relaxed here.'));
-        const systemField = h('div', 'field');
-        systemField.appendChild(h('label', undefined, state.language === 'ko' ? '시스템 프롬프트' : 'System prompt'));
-        const systemPrompt = h('textarea', 'agent-prompt-editor');
-        systemPrompt.rows = 7;
-        systemPrompt.value = selected.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT;
-        systemPrompt.placeholder = state.language === 'ko' ? 'Agent의 역할, 판단 기준, 출력 형식을 작성하세요.' : 'Describe this agent’s role, decision criteria, and output format.';
-        systemPrompt.addEventListener('input', () => { selected.systemPrompt = systemPrompt.value; });
-        systemField.appendChild(systemPrompt);
-        promptSection.appendChild(systemField);
-        const safetyField = h('div', 'field');
-        safetyField.appendChild(h('label', undefined, state.language === 'ko' ? '안전 정책' : 'Safety policy'));
-        const safetyPolicy = h('textarea', 'agent-safety-editor');
-        safetyPolicy.rows = 6;
-        safetyPolicy.value = selected.safetyPolicy || DEFAULT_AGENT_SAFETY_POLICY;
-        safetyPolicy.placeholder = state.language === 'ko' ? '승인 범위, 금지 행동, 증거/비밀정보 처리 기준을 작성하세요.' : 'Describe approved scope, prohibited behavior, and evidence/secret handling.';
-        safetyPolicy.addEventListener('input', () => { selected.safetyPolicy = safetyPolicy.value; });
-        safetyField.appendChild(safetyPolicy);
-        promptSection.appendChild(safetyField);
-        agentCard.appendChild(promptSection);
-        const enabled = h('label', 'check');
-        const enabledCheck = h('input');
-        enabledCheck.type = 'checkbox';
-        enabledCheck.checked = selected.enabled;
-        enabledCheck.addEventListener('change', () => { selected.enabled = enabledCheck.checked; void api.saveAgentProfiles(runtimeAgents()); });
-        enabled.appendChild(enabledCheck);
-        enabled.appendChild(h('span', undefined, state.language === 'ko' ? '실행에 포함' : 'Include in runs'));
-        agentCard.appendChild(enabled);
-        for (const role of ['think', 'act', 'verify'] as const) {
-            const field = h('div', 'field');
-            field.appendChild(h('label', undefined, `${role.toUpperCase()} 모델`));
-            const select = h('select');
-            if (!state.modelProfiles.length) {
-                const option = h('option', undefined, '설정에서 모델 프로필을 먼저 추가하세요');
-                option.value = '';
-                select.appendChild(option);
-            }
-            for (const profile of state.modelProfiles) {
-                const option = h('option', undefined, profile.label);
-                option.value = profile.id;
-                option.selected = models[role]?.id === profile.id;
-                select.appendChild(option);
-            }
-            select.addEventListener('change', () => {
-                const chosen = state.modelProfiles.find((entry) => entry.id === select.value);
-                if (chosen) models[role] = chosen;
-                void api.saveAgentProfiles(runtimeAgents());
-            });
-            field.appendChild(select);
-            agentCard.appendChild(field);
-        }
-        const loopField = h('div', 'field');
-        loopField.appendChild(h('label', undefined, t('loops')));
-        const agentLoops = h('input');
-        agentLoops.type = 'number';
-        agentLoops.min = '1';
-        agentLoops.max = '8';
-        agentLoops.value = String(selected.maxLoops || state.maxLoops);
-        agentLoops.addEventListener('input', () => {
-            selected.maxLoops = Math.max(1, Math.min(8, Number(agentLoops.value || 1)));
-            state.maxLoops = selected.maxLoops;
-        });
-        loopField.appendChild(agentLoops);
-        agentCard.appendChild(loopField);
-
-        const note = h('div', 'kv', state.language === 'ko'
-            ? 'Think는 계획/추론, Act는 실행/도구 선택, Verify는 목표 달성 여부와 증거를 독립 검증합니다.'
-            : 'Think plans, Act chooses/executes tools, and Verify independently checks evidence and goal status.');
-        agentCard.appendChild(note);
-        const saveAgent = h('button', 'btn btn-primary', state.language === 'ko' ? '에이전트 설정 저장' : 'Save agent settings');
-        saveAgent.type = 'button';
-        saveAgent.addEventListener('click', async () => {
-            const result = await api.saveAgentProfiles(runtimeAgents());
-            state.redStatus = result.ok ? (state.language === 'ko' ? '에이전트 설정 저장 완료' : 'Agent settings saved') : (state.language === 'ko' ? '저장 실패' : 'Save failed');
-            renderAgents();
-        });
-        agentCard.appendChild(saveAgent);
-    }
-    content.appendChild(agentCard);
-
     const execution = h('div', 'card');
     execution.appendChild(h('h3', undefined, '실행 위험도'));
     const goalField = h('textarea', 'market-editor');
@@ -2169,7 +2059,22 @@ function renderAgents() {
             edit.addEventListener('click', (e) => {
                 e.stopPropagation();
                 state.agentMenu = null;
-                setNav(4);
+                void api.openAgentEditor({
+                    agent: {
+                        id: a.id,
+                        name: a.name,
+                        role: a.role,
+                        enabled: a.enabled,
+                        models: ensureAgentModels(a),
+                        maxLoops: a.maxLoops || state.maxLoops,
+                        language: a.language || state.language,
+                        targetCategory: a.targetCategory || state.targetCategory,
+                        systemPrompt: a.systemPrompt,
+                        safetyPolicy: a.safetyPolicy,
+                    },
+                    profiles: state.modelProfiles,
+                    defaultMaxLoops: state.maxLoops,
+                });
             });
             menu.appendChild(edit);
             const del = h('button', undefined, '🗑 에이전트 삭제');
@@ -2594,6 +2499,18 @@ async function init() {
         saveActiveScanTab();
         renderAgents();
         renderWorkspaceChrome();
+    });
+    api.onAgentUpdated((agentState) => {
+        const index = state.agents.findIndex((agent) => agent.id === agentState.agent.id);
+        if (index < 0) return;
+        state.agents[index] = {
+            ...state.agents[index],
+            ...agentState.agent,
+            model: agentState.agent.models.act.label,
+        };
+        state.maxLoops = agentState.agent.maxLoops || agentState.defaultMaxLoops;
+        void api.saveAgentProfiles(runtimeAgents());
+        renderAgents();
     });
 
     wireSplitter();

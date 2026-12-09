@@ -33,7 +33,7 @@ cpSync(sourceApp, app, { recursive: true });
 const resources = join(app, 'Contents', 'Resources');
 const appPayload = join(resources, 'app');
 mkdirSync(appPayload, { recursive: true });
-for (const file of ['package.json', 'index.html', 'workflow.html', 'styles.css', 'README.md']) {
+for (const file of ['package.json', 'index.html', 'workflow.html', 'agent.html', 'styles.css', 'README.md']) {
     const source = join(root, file);
     if (existsSync(source)) copyFileSync(source, join(appPayload, file));
 }

@@ -188,6 +188,12 @@ export interface WorkflowEditorState {
     maxLoops: number;
 }
 
+export interface AgentEditorState {
+    agent: AgentRuntimeProfile;
+    profiles: ModelBinding[];
+    defaultMaxLoops: number;
+}
+
 export interface ResumeMetadata {
     run_id: string;
     checkpoint_path: string;
@@ -408,6 +414,10 @@ export interface RedDokebiApi {
     onWorkflowUpdated(cb: (state: WorkflowEditorState) => void): () => void;
     saveWorkflowEditor(state: WorkflowEditorState): Promise<{ ok: boolean }>;
     onWorkflowEditorInit(cb: (state: WorkflowEditorState) => void): () => void;
+    openAgentEditor(state: AgentEditorState): Promise<{ ok: boolean }>;
+    saveAgentEditor(state: AgentEditorState): Promise<{ ok: boolean }>;
+    onAgentEditorInit(cb: (state: AgentEditorState) => void): () => void;
+    onAgentUpdated(cb: (state: AgentEditorState) => void): () => void;
     onScanProgress(cb: (line: string) => void): () => void;
     onScanExecution(cb: (event: ScanExecutionEvent) => void): () => void;
     onScanDone(cb: (result: ScanResult) => void): () => void;

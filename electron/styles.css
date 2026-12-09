@@ -335,6 +335,12 @@ table.tbl th { color: var(--text-dim); font-weight: 600; }
 .workflow-window-step-top { display: grid; grid-template-columns: 22px 18px minmax(70px, .7fr) minmax(120px, 1.3fr) 24px 24px 24px; gap: 6px; align-items: center; }
 .workflow-window-step-top select { padding: 6px 5px; font-size: 11px; }
 .workflow-window-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel); }
+.agent-window { overflow: hidden; }
+#agentWindow { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); }
+.agent-window-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--panel); }
+.agent-window-title { font-size: 14px; font-weight: 700; }
+.agent-window-body { min-height: 0; overflow: auto; padding: 14px; scrollbar-width: thin; }
+.agent-window-foot { display: flex; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel); }
 .agent-policy-editor { margin: 4px 0 14px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); }
 .agent-policy-editor h4 { margin: 0 0 7px; font-size: 12px; }
 .agent-policy-editor .workflow-help { margin-bottom: 12px; }

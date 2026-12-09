@@ -15,6 +15,6 @@
     "sourceMap": false,
     "declaration": false
   },
-  "include": ["src/renderer.ts", "src/workflow-renderer.ts", "src/renderer-env.d.ts"],
+  "include": ["src/renderer.ts", "src/workflow-renderer.ts", "src/agent-renderer.ts", "src/renderer-env.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

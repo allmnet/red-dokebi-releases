@@ -136,10 +136,13 @@ jobs:
             dist/Red-Dokebi-*.zip
             dist/SHA256SUMS.txt
       - name: Update Homebrew tap
-        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN is not configured; skipping tap dispatch."
+            exit 0
+          fi
           curl --fail-with-body \
             -X POST \
             -H "Accept: application/vnd.github+json" \

@@ -23,6 +23,18 @@ const api: RedDokebiApi = {
         ipcRenderer.on('rd:workflow:init', listener);
         return () => ipcRenderer.removeListener('rd:workflow:init', listener);
     },
+    openAgentEditor: (state) => ipcRenderer.invoke('rd:agent-editor:open', state),
+    saveAgentEditor: (state) => ipcRenderer.invoke('rd:agent-editor:save', state),
+    onAgentEditorInit: (cb) => {
+        const listener = (_e: unknown, state: unknown) => cb(state as never);
+        ipcRenderer.on('rd:agent-editor:init', listener);
+        return () => ipcRenderer.removeListener('rd:agent-editor:init', listener);
+    },
+    onAgentUpdated: (cb) => {
+        const listener = (_e: unknown, state: unknown) => cb(state as never);
+        ipcRenderer.on('rd:agent-editor:updated', listener);
+        return () => ipcRenderer.removeListener('rd:agent-editor:updated', listener);
+    },
     listRunSessions: () => ipcRenderer.invoke('rd:runs:list'),
     resumeRun: (runId: string) => ipcRenderer.invoke('rd:runs:resume', runId),
     onScanProgress: (cb) => {

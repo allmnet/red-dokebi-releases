@@ -40,7 +40,7 @@ if (existsSync(exeSrc)) copyFileSync(exeSrc, join(out, 'Red Dokebi.exe'));
 // 2) app payload -> resources/app (unpacked; no ASAR integrity here, see README)
 const appDir = join(out, 'resources', 'app');
 mkdirSync(appDir, { recursive: true });
-for (const f of ['package.json', 'index.html', 'workflow.html', 'styles.css', 'README.md']) {
+for (const f of ['package.json', 'index.html', 'workflow.html', 'agent.html', 'styles.css', 'README.md']) {
     const src = join(root, f);
     if (existsSync(src)) copyFileSync(src, join(appDir, f));
 }
