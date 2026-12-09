@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none';" />
+  <title>Red Dokebi — 레드 도깨비</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app" id="app" style="--right-w: 320px;">
+    <nav class="rail" aria-label="navigation">
+      <div class="logo" title="Red Dokebi" aria-label="Red Dokebi">🛡️</div>
+      <button class="nav-item active" data-nav="0" type="button"><span class="ico">🔍</span><span class="lbl">스캔</span></button>
+      <button class="nav-item" data-nav="1" type="button"><span class="ico">📦</span><span class="lbl">모델</span></button>
+      <button class="nav-item" data-nav="2" type="button"><span class="ico">📄</span><span class="lbl">보고서</span></button>
+      <button class="nav-item" data-nav="3" type="button"><span class="ico">🔴</span><span class="lbl">마켓</span></button>
+      <button class="nav-item" data-nav="4" type="button"><span class="ico">⚙️</span><span class="lbl">설정</span></button>
+    </nav>
+
+    <main class="center">
+      <header class="topbar">
+        <div class="topbar-main">
+          <div class="window-title">Red Dokebi — 레드 도깨비</div>
+          <div class="spacer"></div>
+          <div class="chat-shortcut-cluster">
+            <button id="runningChatShortcut" class="title-icon-btn chat-shortcut" type="button" title="채팅 열기"><svg class="codicon-chat" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v8h-6l-4 3v-3h-1z" /></svg><span id="chatShortcutCount" class="chat-shortcut-count">0</span></button>
+            <button id="chatTaskMenuToggle" class="title-icon-btn chat-menu-toggle" type="button" title="채팅 작업 목록"><svg class="codicon-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></button>
+            <div id="chatTaskMenu" class="chat-task-menu" hidden></div>
+          </div>
+          <button id="updateShortcut" class="title-update-btn" type="button" title="업데이트" hidden>Update</button>
+          <button id="toggleAgents" class="title-icon-btn agent-toggle" type="button" title="Agent 패널 숨기기">
+            <svg class="codicon-panel icon-panel-open" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 2.25h12.5v11.5H1.75zM10.5 2.75v10.5M2.25 2.75h7.75v10.5H2.25z" /></svg>
+            <svg class="codicon-panel icon-panel-closed" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 2.25h12.5v11.5H1.75zM10.5 2.75v10.5" /></svg>
+          </button>
+        </div>
+        <div class="workspace-bar">
+          <div id="workspaceTabs" class="workspace-tabs" aria-label="scan chat tabs"></div>
+          <div id="workspaceContext" class="workspace-context">
+            <span class="pill" id="statePill">대기 중</span>
+            <span class="pill pill-safe" id="profilePill">비파괴 · GET/HEAD/OPTIONS</span>
+          </div>
+        </div>
+      </header>
+      <section class="content" id="content"></section>
+    </main>
+
+    <div class="splitter" id="splitter" title="드래그하여 폭 조절"></div>
+
+    <aside class="right" aria-label="agents">
+      <div class="right-head">
+        <span class="right-title">AGENTS <span class="count" id="agentCount">0</span></span>
+        <button id="addAgent" class="icon-btn add" type="button" title="에이전트 추가">+</button>
+      </div>
+      <div class="agents" id="agents"></div>
+      <div class="right-foot">＋ 로 추가 · ⋯ 메뉴에서 삭제</div>
+    </aside>
+  </div>
+  <script src="dist/renderer.js"></script>
+</body>
+</html>

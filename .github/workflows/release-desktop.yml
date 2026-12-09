@@ -1,0 +1,151 @@
+name: Release desktop clients
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without v"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+        working-directory: rust-core
+      - name: Build local GGUF runtime
+        run: |
+          cmake -S cpp-native/third_party/llama.cpp -B build-llama-server -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF
+          cmake --build build-llama-server --config Release --target llama-server -j 2
+      - run: npm ci
+        working-directory: electron
+      - run: npm run package
+        working-directory: electron
+      - name: Create release archive
+        shell: pwsh
+        run: |
+          $version = "${{ env.VERSION }}".TrimStart("v")
+          $archive = "dist/Red-Dokebi-Windows-x64.zip"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "electron/release/win-unpacked/*" -DestinationPath $archive -Force
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $([IO.Path]::GetFileName($archive))" | Set-Content "dist/SHA256SUMS-windows-x64.txt"
+          "release_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/*
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+          - arch: x64
+            target: x86_64-apple-darwin
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install desktop dependencies
+        working-directory: electron
+        run: npm_config_arch=${{ matrix.arch }} npm ci
+      - name: Build Rust worker
+        working-directory: rust-core
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          mkdir -p target/release
+          cp target/${{ matrix.target }}/release/red-dokebi-core target/release/red-dokebi-core
+      - name: Build local GGUF runtime
+        run: |
+          cmake -S cpp-native/third_party/llama.cpp -B build-llama-server \
+            -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}
+          cmake --build build-llama-server --target llama-server -j 2
+      - run: npm run package:macos
+        working-directory: electron
+      - name: Create release archive
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            "electron/release/macos/Red Dokebi.app" \
+            "dist/Red-Dokebi-macOS-${{ matrix.arch }}.zip"
+          shasum -a 256 "dist/Red-Dokebi-macOS-${{ matrix.arch }}.zip" > \
+            "dist/SHA256SUMS-macos-${{ matrix.arch }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prepare version and checksums
+        id: meta
+        shell: bash
+        run: |
+          version="${VERSION#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt
+          echo "sha_arm64=$(cut -d' ' -f1 dist/SHA256SUMS-macos-arm64.txt)" >> "$GITHUB_OUTPUT"
+          echo "sha_x64=$(cut -d' ' -f1 dist/SHA256SUMS-macos-x64.txt)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: Red Dokebi v${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          files: |
+            dist/Red-Dokebi-*.zip
+            dist/SHA256SUMS.txt
+      - name: Update Homebrew tap
+        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          curl --fail-with-body \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $HOMEBREW_TAP_TOKEN" \
+            https://api.github.com/repos/allmnet/homebrew-red-dokebi/dispatches \
+            -d @- <<'JSON'
+          {
+            "event_type": "red-dokebi-release",
+            "client_payload": {
+              "version": "${{ steps.meta.outputs.version }}",
+              "sha_arm64": "${{ steps.meta.outputs.sha_arm64 }}",
+              "sha_x64": "${{ steps.meta.outputs.sha_x64 }}"
+            }
+          }
+          JSON

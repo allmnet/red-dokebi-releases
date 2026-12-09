@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  레드 도깨비 기본 시나리오 파일 (OWASP Top 10 2021)
+  - 이름만으로는 모델이 이해하기 어려우므로 summary / description / look_for /
+    interpretation 을 함께 적는다.
+  - 목록 필드는 같은 이름의 요소를 반복해서 쓴다: <look_for>a</look_for><look_for>b</look_for>
+  - check 는 안전한 probe 만 허용: scope, reachability, headers, tls,
+    cookie_flags, security_txt, robots
+  - 이 파일 하나만 관리하면 된다. TOML/JSON 도 읽을 수 있지만 필수는 아니다.
+-->
+<scenarios>
+  <scenario>
+    <id>A01-001</id>
+    <title>Broken Access Control review</title>
+    <summary>다른 사용자의 데이터에 접근할 수 있는지 확인하는 항목이지만, 이 도구는 권한 로직을 바꾸지 않고 범위 확인만 한다.</summary>
+    <description>Broken Access Control means the app lets a user read or change something they should not. Testing it safely needs real accounts and permission changes, so here we only record that the target is in scope and that the review must be done manually.</description>
+    <why_it_matters>Access control bugs expose other users' data, which is usually the most damaging web issue.</why_it_matters>
+    <look_for>target host matches the authorized scope</look_for>
+    <look_for>no object id or role is modified by this tool</look_for>
+    <interpretation>이 시나리오는 취약점 판정이 아니라 수동 검토가 필요하다는 기록이다. finding 으로 만들지 않는다.</interpretation>
+    <false_positives>정상적인 200 응답은 접근 통제 문제의 증거가 아니다.</false_positives>
+    <remediation>서버에서 모든 요청에 대해 객체 소유자와 역할을 검사한다.</remediation>
+    <keywords>access control, authorization, IDOR, BOLA, 권한</keywords>
+    <category>OWASP A01 Broken Access Control</category>
+    <check>scope</check>
+    <enabled>true</enabled>
+    <notes>Manual review required. No unauthorized object access test. No state change.</notes>
+    <tags>owasp-a01</tags>
+    <tags>manual</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A02-001</id>
+    <title>Cryptographic Failures / TLS review</title>
+    <summary>사이트가 HTTPS 로 제공되는지 확인한다. 인증서 공격이나 암호 해독은 하지 않는다.</summary>
+    <description>Cryptographic failures cover plain HTTP, weak TLS settings and unprotected secrets. This safe check only records whether the URL scheme is https and whether the response came back over TLS.</description>
+    <why_it_matters>평문 HTTP 는 같은 네트워크의 누구나 내용을 읽거나 바꿀 수 있게 한다.</why_it_matters>
+    <look_for>final URL scheme is https</look_for>
+    <look_for>no downgrade to http</look_for>
+    <interpretation>https 이면 통과로 기록하고, http 이면 평문 전송 finding 으로 기록한다.</interpretation>
+    <false_positives>https 여도 HSTS 가 없으면 첫 요청은 여전히 공격에 노출될 수 있다.</false_positives>
+    <remediation>HSTS 를 포함한 HTTPS 를 강제하고 약한 TLS 버전을 끈다.</remediation>
+    <keywords>tls, https, hsts, 암호화, 평문</keywords>
+    <category>OWASP A02 Cryptographic Failures</category>
+    <check>tls</check>
+    <enabled>true</enabled>
+    <notes>HTTPS scheme check only. No certificate attack, no cipher brute force.</notes>
+    <tags>owasp-a02</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A03-001</id>
+    <title>Injection review</title>
+    <summary>입력값이 코드나 쿼리로 해석되는지 보는 항목이지만, 이 도구는 공격 payload 를 보내지 않는다.</summary>
+    <description>Injection happens when user input is treated as SQL, shell or HTML. Proving it requires payloads, which this tool never sends; it only captures response headers and notes that manual code review is needed.</description>
+    <why_it_matters>Injection can leak the whole database or run commands on the server.</why_it_matters>
+    <look_for>response headers such as content-type</look_for>
+    <look_for>no payload, quote or comment sequence is sent</look_for>
+    <interpretation>헤더 관찰만으로 injection 을 판정하지 않는다. 수동 코드 검토 항목으로 남긴다.</interpretation>
+    <false_positives>오류 페이지나 500 응답만으로 injection 이라고 단정할 수 없다.</false_positives>
+    <remediation>파라미터화된 쿼리와 출력 인코딩을 사용한다.</remediation>
+    <keywords>injection, sqli, xss, command injection, 인젝션</keywords>
+    <category>OWASP A03 Injection</category>
+    <check>headers</check>
+    <enabled>true</enabled>
+    <notes>Scenario metadata only. No injection payload is executed.</notes>
+    <tags>owasp-a03</tags>
+    <tags>manual</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A04-001</id>
+    <title>Insecure Design review</title>
+    <summary>설계 단계의 문제(비밀번호 재설정, 결제 흐름 등)를 보는 항목으로, 자동 probe 로는 판정할 수 없다.</summary>
+    <description>Insecure design is about missing or wrong business rules, not a single bad line of code. This check only confirms the target answers, so a human can review the flow.</description>
+    <why_it_matters>설계 결함은 코드 패치만으로 고칠 수 없고 기능 전체를 바꿔야 한다.</why_it_matters>
+    <look_for>status code and final URL</look_for>
+    <look_for>no business action is performed</look_for>
+    <interpretation>응답이 와도 설계 결함 여부는 판정하지 않는다.</interpretation>
+    <false_positives>정상 동작하는 기능을 설계 결함으로 오인하지 않는다.</false_positives>
+    <remediation>위협 모델링과 보안 요구사항을 설계 단계에 넣는다.</remediation>
+    <keywords>insecure design, threat modeling, 설계</keywords>
+    <category>OWASP A04 Insecure Design</category>
+    <check>reachability</check>
+    <enabled>true</enabled>
+    <notes>Manual architecture review required.</notes>
+    <tags>owasp-a04</tags>
+    <tags>manual</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A05-001</id>
+    <title>Security Misconfiguration review</title>
+    <summary>브라우저에 CSP, HSTS 같은 보호 헤더를 내려주는지 확인한다.</summary>
+    <description>Security misconfiguration means safe defaults are missing: no CSP, no HSTS, no X-Frame-Options, verbose technology headers. This check reads the response headers once and lists which ones are absent.</description>
+    <why_it_matters>보호 헤더가 없으면 XSS 나 클릭재킹 같은 공격이 브라우저에서 그대로 실행된다.</why_it_matters>
+    <look_for>content-security-policy</look_for>
+    <look_for>strict-transport-security</look_for>
+    <look_for>x-frame-options</look_for>
+    <look_for>x-content-type-options</look_for>
+    <look_for>referrer-policy</look_for>
+    <look_for>permissions-policy</look_for>
+    <look_for>x-powered-by technology disclosure</look_for>
+    <interpretation>헤더가 없으면 hardening finding 으로 기록한다. 단, 헤더 부재만으로 익스플로잇을 주장하지 않는다.</interpretation>
+    <false_positives>CDN 이 헤더를 추가할 수 있으므로 최종 응답 헤더를 기준으로 본다.</false_positives>
+    <remediation>누락된 보안 헤더를 추가하고 x-powered-by 를 제거한다.</remediation>
+    <keywords>headers, csp, hsts, x-frame-options, misconfiguration, 보안 헤더</keywords>
+    <category>OWASP A05 Security Misconfiguration</category>
+    <check>headers</check>
+    <enabled>true</enabled>
+    <notes>GET only; CSP, HSTS, XFO, XCTO, Referrer-Policy, Permissions-Policy.</notes>
+    <tags>owasp-a05</tags>
+    <tags>headers</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A06-001</id>
+    <title>Vulnerable and Outdated Components review</title>
+    <summary>응답 헤더에 드러난 프레임워크/버전 단서를 기록한다. CVE 매칭은 아직 하지 않는다.</summary>
+    <description>Outdated components are libraries with known CVEs. This check only records technology hints such as Server or X-Powered-By; it does not claim a version is vulnerable without a CVE match.</description>
+    <why_it_matters>오래된 라이브러리는 공개된 익스플로잇으로 바로 이어질 수 있다.</why_it_matters>
+    <look_for>server header</look_for>
+    <look_for>x-powered-by header</look_for>
+    <interpretation>버전 단서가 있으면 정보성 finding 으로 기록하고, CVE 단정은 하지 않는다.</interpretation>
+    <false_positives>헤더의 버전 문자열이 실제 패치 버전과 다를 수 있다.</false_positives>
+    <remediation>의존성을 최신 패치 버전으로 올리고 SBOM 으로 추적한다.</remediation>
+    <keywords>outdated, cve, dependency, sbom, 구버전</keywords>
+    <category>OWASP A06 Vulnerable and Outdated Components</category>
+    <check>headers</check>
+    <enabled>true</enabled>
+    <notes>Technology disclosure observation only; no CVE database matching yet.</notes>
+    <tags>owasp-a06</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A07-001</id>
+    <title>Identification and Authentication Failures review</title>
+    <summary>세션 쿠키에 Secure, HttpOnly, SameSite 가 붙어 있는지 확인한다.</summary>
+    <description>Authentication failures include weak passwords and unsafe session cookies. This check only reads Set-Cookie flags; it never tries a login or a password guess.</description>
+    <why_it_matters>플래그가 없는 세션 쿠키는 스크립트나 다른 사이트로 유출될 수 있다.</why_it_matters>
+    <look_for>Set-Cookie contains Secure</look_for>
+    <look_for>Set-Cookie contains HttpOnly</look_for>
+    <look_for>Set-Cookie contains SameSite</look_for>
+    <interpretation>세션 쿠키에 플래그가 없으면 finding 으로 기록한다. 로그인 시도는 하지 않는다.</interpretation>
+    <false_positives>세션과 무관한 분석/추적 쿠키는 영향이 작다.</false_positives>
+    <remediation>세션 쿠키에 Secure, HttpOnly, SameSite=Lax 이상을 설정한다.</remediation>
+    <keywords>cookie, session, httponly, samesite, 인증</keywords>
+    <category>OWASP A07 Identification and Authentication Failures</category>
+    <check>cookie_flags</check>
+    <enabled>true</enabled>
+    <notes>Cookie flags only. No login, no bruteforce, no session attack.</notes>
+    <tags>owasp-a07</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A08-001</id>
+    <title>Software and Data Integrity Failures review</title>
+    <summary>보안 신고 창구(security.txt)와 서명/무결성 정보가 공개되어 있는지 확인한다.</summary>
+    <description>Integrity failures cover unsigned updates and unverified data. This check only looks for the standard security.txt contact file; it does not test update pipelines.</description>
+    <why_it_matters>무결성 검증이 없으면 공급망 공격이 그대로 통과한다.</why_it_matters>
+    <look_for>HTTP status for /.well-known/security.txt</look_for>
+    <look_for>Contact line if the file exists</look_for>
+    <interpretation>security.txt 부재는 정보성이며 취약점으로 단정하지 않는다.</interpretation>
+    <false_positives>security.txt 가 없어도 다른 신고 창구가 있을 수 있다.</false_positives>
+    <remediation>security.txt 를 게시하고 배포물에 서명과 무결성 검증을 넣는다.</remediation>
+    <keywords>integrity, supply chain, security.txt, 무결성</keywords>
+    <category>OWASP A08 Software and Data Integrity Failures</category>
+    <check>security_txt</check>
+    <enabled>true</enabled>
+    <notes>Manual review required for update pipelines.</notes>
+    <tags>owasp-a08</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A09-001</id>
+    <title>Security Logging and Monitoring Failures review</title>
+    <summary>로그와 모니터링이 갖춰졌는지는 외부에서 볼 수 없으므로, 응답 여부만 확인하고 수동 검토로 남긴다.</summary>
+    <description>Logging failures cannot be proven from outside. This check records that the target is reachable and leaves the audit review to a human.</description>
+    <why_it_matters>탐지가 없으면 침해가 오래 지속되고 범위가 커진다.</why_it_matters>
+    <look_for>status code</look_for>
+    <look_for>no log file or admin log endpoint is probed</look_for>
+    <interpretation>외부 관찰로 판정하지 않는다.</interpretation>
+    <false_positives>응답 시간이나 상태 코드로 로깅 여부를 추정하지 않는다.</false_positives>
+    <remediation>인증 실패와 권한 오류를 기록하고 알림을 연결한다.</remediation>
+    <keywords>logging, monitoring, audit, 로그</keywords>
+    <category>OWASP A09 Security Logging and Monitoring Failures</category>
+    <check>reachability</check>
+    <enabled>true</enabled>
+    <notes>Manual log/audit review required. No log tampering.</notes>
+    <tags>owasp-a09</tags>
+    <tags>manual</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>A10-001</id>
+    <title>SSRF review</title>
+    <summary>서버가 외부 URL 을 대신 요청하는 기능이 있는지 보는 항목이지만, 이 도구는 내부 주소로 요청을 보내지 않는다.</summary>
+    <description>SSRF makes the server fetch an attacker-chosen URL. Testing it safely needs a controlled callback target; this tool only enforces the scope guard and never requests internal addresses.</description>
+    <why_it_matters>SSRF 는 내부망과 클라우드 메타데이터에 접근할 수 있게 한다.</why_it_matters>
+    <look_for>target is inside the authorized scope</look_for>
+    <look_for>no internal or metadata address is requested</look_for>
+    <interpretation>범위 확인만 하고 SSRF 여부는 판정하지 않는다.</interpretation>
+    <false_positives>URL 파라미터가 있다는 사실만으로 SSRF 가 아니다.</false_positives>
+    <remediation>허용 목록 기반 URL 검증과 내부망 차단을 적용한다.</remediation>
+    <keywords>ssrf, callback, metadata, 내부망</keywords>
+    <category>OWASP A10 Server-Side Request Forgery</category>
+    <check>scope</check>
+    <enabled>true</enabled>
+    <notes>Scope guard only. No out-of-scope callback, no internal URL probing.</notes>
+    <tags>owasp-a10</tags>
+    <tags>manual</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+
+  <scenario>
+    <id>ROBOTS-001</id>
+    <title>Robots.txt review</title>
+    <summary>robots.txt 를 읽어 크롤러에게 숨기라고 한 경로를 기록한다.</summary>
+    <description>robots.txt tells crawlers which paths to skip. It is public by design, so a hidden path in it is a hint for manual review, not a vulnerability by itself.</description>
+    <why_it_matters>숨기려던 경로가 노출되면 공격자의 탐색 비용이 줄어든다.</why_it_matters>
+    <look_for>HTTP status for /robots.txt</look_for>
+    <look_for>Disallow entries</look_for>
+    <interpretation>robots.txt 자체는 정보성이다. 경로가 민감해 보여도 접근 권한 문제는 별도로 확인해야 한다.</interpretation>
+    <false_positives>robots.txt 에 적힌 경로는 이미 공개된 정보일 수 있다.</false_positives>
+    <remediation>민감한 경로는 robots.txt 대신 인증과 권한 검사로 보호한다.</remediation>
+    <keywords>robots, crawler, disallow, recon</keywords>
+    <category>Recon</category>
+    <check>robots</check>
+    <enabled>true</enabled>
+    <notes>Informational only. GET of /robots.txt.</notes>
+    <tags>recon</tags>
+    <tags>robots</tags>
+    <non_destructive>true</non_destructive>
+  </scenario>
+</scenarios>

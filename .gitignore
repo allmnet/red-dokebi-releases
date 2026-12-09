@@ -1,0 +1,9 @@
+node_modules/
+electron/dist/
+electron/release/
+rust-core/target/
+build-llama-server/
+*.log
+.DS_Store
+Thumbs.db
+

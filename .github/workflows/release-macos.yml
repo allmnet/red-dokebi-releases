@@ -1,0 +1,56 @@
+name: Red Dokebi macOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.1.0
+        required: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: x64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ELECTRON_ARCH: ${{ matrix.arch }}
+      npm_config_arch: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: electron/package-lock.json
+      - name: Configure C++ worker
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}
+          -DRED_DOKEBI_WITH_LLAMACPP=ON
+      - name: Build C++ worker
+        run: cmake --build build --target red-dokebi-cli --config Release --parallel 2
+      - name: Build Electron application
+        working-directory: electron
+        run: |
+          npm ci
+          npm run package:macos
+          ditto -c -k --sequesterRsrc --keepParent release/macos/"Red Dokebi.app" Red-Dokebi-macOS-${{ matrix.arch }}.zip
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: electron/Red-Dokebi-macOS-${{ matrix.arch }}.zip
+          fail_on_unmatched_files: true

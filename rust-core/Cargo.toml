@@ -1,0 +1,38 @@
+[package]
+name = "red-dokebi-rust-core"
+version = "0.1.0"
+edition = "2024"
+description = "Headless, policy-enforcing Rust worker for Red Dokebi"
+license = "MIT"
+
+[[bin]]
+name = "red-dokebi-core"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+quick-xml = { version = "0.38", features = ["serialize"] }
+plist = "1"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+sha2 = "0.10"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+http = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+url = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

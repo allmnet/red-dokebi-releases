@@ -1,0 +1,25 @@
+{
+  "name": "red-dokebi-electron",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Red Dokebi authorized non-destructive security testing. Electron + TypeScript GUI over a C++ safety + GGUF inference core.",
+  "main": "dist/main.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test dist/browser-adapter.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "package": "npm run build && node scripts/package.mjs",
+    "package:macos": "npm run build && node scripts/package-macos.mjs",
+    "dist": "npm run package"
+  },
+  "dependencies": {
+    "playwright-core": "^1.57.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "electron": "^45.5.0",
+    "typescript": "^5.6.3"
+  }
+}

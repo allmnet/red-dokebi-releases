@@ -1,0 +1,23 @@
+pub mod browser;
+pub mod checkpoint;
+pub mod evidence;
+pub mod gates;
+pub mod hf;
+pub mod lab;
+pub mod llama;
+pub mod local_target;
+pub mod mcp;
+pub mod models;
+pub mod openai;
+pub mod policy;
+pub mod probe;
+pub mod protocol;
+pub mod reports;
+pub mod runtime;
+pub mod safety;
+pub mod sandbox;
+pub mod scenarios;
+pub mod tools;
+pub mod worker;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
