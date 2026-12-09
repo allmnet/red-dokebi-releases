@@ -6,6 +6,8 @@
         label: string;
         instruction?: string;
         enabled?: boolean;
+        maxLoops?: number;
+        maxRetries?: number;
     };
     type EditorState = {
         steps: Step[];
@@ -97,6 +99,26 @@
             });
             top.appendChild(remove);
             card.appendChild(top);
+            const executionLimits = element('div', 'workflow-step-limits');
+            const stepLoops = element('input');
+            stepLoops.type = 'number';
+            stepLoops.min = '1';
+            stepLoops.max = '8';
+            stepLoops.value = String(step.maxLoops || 1);
+            stepLoops.addEventListener('input', () => { step.maxLoops = Math.max(1, Math.min(8, Number(stepLoops.value || 1))); });
+            const stepRetries = element('input');
+            stepRetries.type = 'number';
+            stepRetries.min = '0';
+            stepRetries.max = '3';
+            stepRetries.value = String(step.maxRetries || 0);
+            stepRetries.addEventListener('input', () => { step.maxRetries = Math.max(0, Math.min(3, Number(stepRetries.value || 0))); });
+            const loopLabel = element('label', undefined, 'Step Loop');
+            loopLabel.appendChild(stepLoops);
+            const retryLabel = element('label', undefined, 'Max Retry');
+            retryLabel.appendChild(stepRetries);
+            executionLimits.appendChild(loopLabel);
+            executionLimits.appendChild(retryLabel);
+            card.appendChild(executionLimits);
 
             const label = element('input');
             label.type = 'text';
@@ -126,6 +148,8 @@
                 label: 'Custom step',
                 instruction: 'Complete this step with bounded, evidence-based output.',
                 enabled: true,
+                maxLoops: 1,
+                maxRetries: 0,
             });
             render();
         });

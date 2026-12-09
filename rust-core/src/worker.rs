@@ -231,6 +231,8 @@ pub async fn execute(request: WorkerRequest) -> WorkerResponse {
                             system_prompt: None,
                             safety_policy: None,
                             instruction: None,
+                            max_loops: None,
+                            max_retries: None,
                         })
                         .collect()
                 });

@@ -132,6 +132,7 @@ export interface AgentRuntimeProfile {
     enabled: boolean;
     models: Record<AgentRuntimeRole, ModelBinding>;
     maxLoops?: number;
+    maxRetries?: number;
     goal?: string;
     language?: 'ko' | 'en';
     targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source';
@@ -144,6 +145,8 @@ export interface WorkflowStep {
     label: string;
     instruction?: string;
     enabled?: boolean;
+    maxLoops?: number;
+    maxRetries?: number;
 }
 
 export interface ScanResult extends CliResult {
@@ -180,6 +183,14 @@ export interface ScanExecutionEvent {
     step: number;
     ok?: boolean;
     error?: string;
+}
+
+export interface WorkflowProgressEvent {
+    loop: number;
+    step: number;
+    iteration: number;
+    role: AgentRuntimeRole;
+    status: 'running' | 'completed' | 'failed';
 }
 
 export interface WorkflowEditorState {
@@ -420,6 +431,7 @@ export interface RedDokebiApi {
     onAgentUpdated(cb: (state: AgentEditorState) => void): () => void;
     onScanProgress(cb: (line: string) => void): () => void;
     onScanExecution(cb: (event: ScanExecutionEvent) => void): () => void;
+    onWorkflowProgress(cb: (event: WorkflowProgressEvent) => void): () => void;
     onScanDone(cb: (result: ScanResult) => void): () => void;
     listRunSessions(): Promise<{ ok: boolean; sessions: RunSessionMetadata[] }>;
     resumeRun(runId: string): Promise<{ started: boolean; runId?: string; error?: string }>;

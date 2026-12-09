@@ -1,6 +1,6 @@
 (() => {
     type Model = { id: string; label: string; kind: 'hf-gguf' | 'openai-compatible'; ggufPath?: string; baseUrl?: string; model?: string; maxContextTokens?: number; hasToken?: boolean };
-    type Agent = { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', Model>; maxLoops?: number; systemPrompt?: string; safetyPolicy?: string };
+    type Agent = { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', Model>; maxLoops?: number; maxRetries?: number; systemPrompt?: string; safetyPolicy?: string };
     type EditorState = { agent: Agent; profiles: Model[]; defaultMaxLoops: number };
     const editorApi = window.redDokebi;
     let state: EditorState | null = null;
@@ -57,6 +57,15 @@
             if (state) state.agent.maxLoops = Math.max(1, Math.min(8, Number(loops.value || 1)));
         });
         field(basics, 'Loop 횟수', loops);
+        const retries = node('input');
+        retries.type = 'number';
+        retries.min = '0';
+        retries.max = '3';
+        retries.value = String(state.agent.maxRetries || 0);
+        retries.addEventListener('input', () => {
+            if (state) state.agent.maxRetries = Math.max(0, Math.min(3, Number(retries.value || 0)));
+        });
+        field(basics, '최대 재시도', retries);
         body.appendChild(basics);
 
         const models = node('section', 'card');

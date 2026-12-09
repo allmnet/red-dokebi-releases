@@ -372,6 +372,8 @@ function resolveWorkflowInstructions(agents: AgentRuntimeProfile[], workflow: Wo
             systemPrompt: agent?.systemPrompt?.slice(0, 8_000) || undefined,
             safetyPolicy: agent?.safetyPolicy?.slice(0, 8_000) || undefined,
             instruction: step.instruction?.slice(0, 8_000),
+            maxLoops: step.maxLoops || agent?.maxLoops || 1,
+            maxRetries: step.maxRetries ?? agent?.maxRetries ?? 0,
         };
     });
 }
@@ -528,10 +530,18 @@ function startScan(req: ScanRequest): { started: boolean; runId?: string; error?
             const line = errBuf.slice(0, idx).replace(/\r$/, '');
             errBuf = errBuf.slice(idx + 1);
             const prefix = 'RED_DOKEBI_EXECUTION ';
+            const workflowPrefix = 'RED_DOKEBI_WORKFLOW ';
             if (line.startsWith(prefix)) {
                 try {
                     const event = JSON.parse(line.slice(prefix.length));
                     win?.webContents.send('rd:scan:execution', event);
+                } catch {
+                    win?.webContents.send('rd:scan:progress', line);
+                }
+            } else if (line.startsWith(workflowPrefix)) {
+                try {
+                    const event = JSON.parse(line.slice(workflowPrefix.length));
+                    win?.webContents.send('rd:workflow:progress', event);
                 } catch {
                     win?.webContents.send('rd:scan:progress', line);
                 }

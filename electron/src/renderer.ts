@@ -58,7 +58,7 @@ interface AppState {
     scanConfigured: boolean;
     scanModal: boolean;
     scanModalScroll: number;
-    workflowSteps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>;
+    workflowSteps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean; maxLoops?: number; maxRetries?: number }>;
     runSessions: RdRunSession[];
     scanTabs: RdScanTab[];
     activeScanTabId: string | null;
@@ -71,6 +71,7 @@ interface AppState {
     hfSort: 'trending' | 'downloads' | 'likes' | 'newest';
     hfModels: RdHfModel[];
     chatTaskMenuOpen: boolean;
+    workflowProgress: Record<number, 'waiting' | 'running' | 'completed' | 'failed'>;
 }
 
 interface RdScanTab {
@@ -89,7 +90,7 @@ interface RdScanTab {
     maxLoops: number;
     goal: string;
     language: 'ko' | 'en';
-    workflowSteps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>;
+    workflowSteps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean; maxLoops?: number; maxRetries?: number }>;
     messages: Array<{ role: 'user' | 'assistant' | 'system' | 'evidence' | 'execution'; text: string; at: string }>;
     draft: string;
 }
@@ -168,6 +169,7 @@ const state: AppState = {
     hfSort: 'trending',
     hfModels: [],
     chatTaskMenuOpen: false,
+    workflowProgress: {},
 };
 
 // ---------------- helpers ----------------
@@ -239,6 +241,7 @@ function runtimeAgents() {
         maxLoops: agent.maxLoops || state.maxLoops,
         goal: state.goal,
         language: agent.language || state.language,
+        maxRetries: agent.maxRetries || 0,
         targetCategory: agent.targetCategory || state.targetCategory,
     }));
 }
@@ -1351,6 +1354,7 @@ function renderReports(content: HTMLElement) {
                 resume.title = run.checkpointPath || 'Resume selected checkpoint';
                 resume.addEventListener('click', async () => {
                     state.running = true;
+                    state.workflowProgress = {};
                     updateRunButtons();
                     const result = await api.resumeRun(run.runId);
                     if (!result.started) {
@@ -2067,6 +2071,7 @@ function renderAgents() {
                         enabled: a.enabled,
                         models: ensureAgentModels(a),
                         maxLoops: a.maxLoops || state.maxLoops,
+                        maxRetries: a.maxRetries || 0,
                         language: a.language || state.language,
                         targetCategory: a.targetCategory || state.targetCategory,
                         systemPrompt: a.systemPrompt,
@@ -2108,12 +2113,13 @@ function renderAgents() {
         : `Current flow · ${state.maxLoops} Loop`));
     state.workflowSteps.forEach((step, index) => {
         if (index > 0) workflow.appendChild(h('div', 'workflow-flow-arrow', '↓'));
-        const item = h('div', `workflow-flow-item ${step.role}` + (step.enabled === false ? ' disabled' : ''));
+        const progress = state.workflowProgress[index + 1] || 'waiting';
+        const item = h('div', `workflow-flow-item ${step.role} ${progress}` + (step.enabled === false ? ' disabled' : ''));
         const order = h('span', 'workflow-order', String(index + 1));
         const copy = h('div', 'workflow-flow-copy');
         const agent = state.agents.find((entry) => entry.id === step.agentId);
         copy.appendChild(h('strong', undefined, `${step.role.toUpperCase()} · ${step.label}`));
-        copy.appendChild(h('span', undefined, `${agent?.name || 'Agent'} · ${step.enabled === false ? (state.language === 'ko' ? '비활성' : 'disabled') : (state.language === 'ko' ? '실행' : 'enabled')}`));
+        copy.appendChild(h('span', undefined, `${agent?.name || 'Agent'} · ${progress === 'running' ? (state.language === 'ko' ? '진행 중' : 'running') : progress === 'completed' ? '✓ ' + (state.language === 'ko' ? '완료' : 'completed') : step.enabled === false ? (state.language === 'ko' ? '비활성' : 'disabled') : (state.language === 'ko' ? '대기' : 'waiting')} · Loop ${step.maxLoops || agent?.maxLoops || 1} · Retry ${step.maxRetries ?? agent?.maxRetries ?? 0}`));
         item.appendChild(order);
         item.appendChild(copy);
         workflow.appendChild(item);
@@ -2293,6 +2299,7 @@ async function runScan() {
         ? state.agents[state.selectedAgent] : null;
 
     state.running = true;
+    state.workflowProgress = {};
     const activeTab = activeScanTab();
     if (activeTab) {
         activeTab.status = 'running';
@@ -2339,6 +2346,9 @@ async function runScan() {
 
 function onScanDone(result: RdScanResult) {
     state.running = false;
+    if (result.ok) {
+        for (let index = 1; index <= state.workflowSteps.length; index++) state.workflowProgress[index] = 'completed';
+    }
     state.pendingExecution = null;
     const activeTab = state.scanTabs.find((tab) => tab.id === state.runningScanTabId) || activeScanTab();
     if (activeTab) activeTab.status = result.ok ? 'completed' : 'failed';
@@ -2493,6 +2503,15 @@ async function init() {
     api.onScanExecution(handleScanExecution);
     api.onScanDone((result) => onScanDone(result));
     api.onHfDownloadProgress(handleHfDownloadProgress);
+    api.onWorkflowProgress((event) => {
+        state.workflowProgress[event.step] = event.status;
+        if (event.status === 'running') {
+            for (let index = event.step + 1; index <= state.workflowSteps.length; index++) {
+                if (state.workflowProgress[index] !== 'completed') state.workflowProgress[index] = 'waiting';
+            }
+        }
+        renderAgents();
+    });
     api.onWorkflowUpdated((workflowState) => {
         state.workflowSteps = workflowState.steps.map((step) => ({ ...step }));
         state.maxLoops = Math.max(1, Math.min(8, workflowState.maxLoops));

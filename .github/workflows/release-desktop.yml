@@ -38,6 +38,14 @@ jobs:
           cmake --build build-llama-server --config Release --target llama-server -j 2
       - run: npm ci
         working-directory: electron
+      - name: Install Windows Electron runtime
+        working-directory: electron
+        shell: pwsh
+        run: |
+          $env:npm_config_arch = "x64"
+          $env:npm_config_platform = "win32"
+          node node_modules/electron/install.js
+          if (-not (Test-Path node_modules/electron/dist/electron.exe)) { throw "Electron runtime missing" }
       - run: npm run package
         working-directory: electron
       - name: Create release archive

@@ -47,6 +47,11 @@ const api: RedDokebiApi = {
         ipcRenderer.on('rd:scan:execution', listener);
         return () => ipcRenderer.removeListener('rd:scan:execution', listener);
     },
+    onWorkflowProgress: (cb) => {
+        const listener = (_e: unknown, event: unknown) => cb(event as never);
+        ipcRenderer.on('rd:workflow:progress', listener);
+        return () => ipcRenderer.removeListener('rd:workflow:progress', listener);
+    },
     onScanDone: (cb) => {
         const listener = (_e: unknown, result: ScanResult) => cb(result);
         ipcRenderer.on('rd:scan:done', listener);

@@ -297,6 +297,11 @@ table.tbl th { color: var(--text-dim); font-weight: 600; }
 .workflow-settings-btn { width: 26px; height: 26px; font-size: 13px; }
 .workflow-flow-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 7px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel2); }
 .workflow-flow-item.disabled { opacity: .48; }
+.workflow-flow-item.running { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel2)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 8px 18px color-mix(in srgb, var(--accent) 12%, transparent); animation: workflow-step-active 1.1s ease-in-out infinite; }
+.workflow-flow-item.completed { border-left-color: var(--accent2); color: var(--accent2); }
+.workflow-flow-item.failed { border-color: var(--danger); color: var(--danger); }
+.workflow-flow-item.waiting { opacity: .68; }
+@keyframes workflow-step-active { 50% { transform: translateX(2px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); } }
 .workflow-flow-item.think { border-left: 2px solid var(--accent); }
 .workflow-flow-item.act { border-left: 2px solid #d9a441; }
 .workflow-flow-item.verify { border-left: 2px solid var(--accent2); }
@@ -334,6 +339,9 @@ table.tbl th { color: var(--text-dim); font-weight: 600; }
 .workflow-window-step.disabled { opacity: .52; }
 .workflow-window-step-top { display: grid; grid-template-columns: 22px 18px minmax(70px, .7fr) minmax(120px, 1.3fr) 24px 24px 24px; gap: 6px; align-items: center; }
 .workflow-window-step-top select { padding: 6px 5px; font-size: 11px; }
+.workflow-step-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.workflow-step-limits label { display: grid; grid-template-columns: 1fr 64px; gap: 6px; align-items: center; color: var(--text-dim); font-size: 10px; }
+.workflow-step-limits input { padding: 5px 6px; font-size: 11px; }
 .workflow-window-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel); }
 .agent-window { overflow: hidden; }
 #agentWindow { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); }

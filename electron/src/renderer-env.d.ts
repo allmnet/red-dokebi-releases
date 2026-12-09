@@ -34,6 +34,7 @@ interface RdAgent {
     safetyPolicy?: string;
     models?: Record<'think' | 'act' | 'verify', RdModelBinding>;
     maxLoops?: number;
+    maxRetries?: number;
     goal?: string;
     language?: 'ko' | 'en';
     targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source';
@@ -76,7 +77,7 @@ interface RdScanRequest {
     labAuthorized?: boolean; capabilities?: string[];
     agents?: Array<{ id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding> }>;
     poc?: { method: string; path: string; headers?: Record<string, string>; body?: string; expectedStatus: number; expectedBodyContains?: string; cleanupMethod?: string; cleanupPath?: string };
-    workflow?: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>;
+    workflow?: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean; maxLoops?: number; maxRetries?: number }>;
     runId?: string; checkpointDir?: string; resumeFrom?: string;
     outputFormat?: 'json' | 'text' | 'command' | 'sarif';
     failOnSeverity?: 'info' | 'low' | 'medium' | 'high' | 'critical';
@@ -109,6 +110,12 @@ interface RdScanExecutionEvent {
     error?: string;
 }
 
+interface RdWorkflowProgressEvent {
+    loop: number; step: number; iteration: number;
+    role: 'think' | 'act' | 'verify';
+    status: 'running' | 'completed' | 'failed';
+}
+
 interface RdHfModel { id: string; author?: string; downloads?: number; likes?: number; createdAt?: string; lastModified?: string; ggufFiles?: number; }
 interface RdHfFileEntry { type: 'file' | 'directory'; path: string; size?: number; isGguf?: boolean; }
 interface RdHfDownloadProgress { repo: string; file: string; bytes: number; total?: number; percent?: number; status?: 'downloading' | 'completed' | 'cancelled'; }
@@ -126,12 +133,13 @@ interface RdRedDokebiApi {
     onWorkflowUpdated(cb: (state: { steps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>; agents: Array<{ id: number; name: string }>; maxLoops: number }) => void): () => void;
     saveWorkflowEditor(state: { steps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>; agents: Array<{ id: number; name: string }>; maxLoops: number }): Promise<{ ok: boolean }>;
     onWorkflowEditorInit(cb: (state: { steps: Array<{ id: string; role: 'think' | 'act' | 'verify'; agentId: number; label: string; instruction?: string; enabled?: boolean }>; agents: Array<{ id: number; name: string }>; maxLoops: number }) => void): () => void;
-    openAgentEditor(state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }): Promise<{ ok: boolean }>;
-    saveAgentEditor(state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }): Promise<{ ok: boolean }>;
-    onAgentEditorInit(cb: (state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }) => void): () => void;
-    onAgentUpdated(cb: (state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }) => void): () => void;
+    openAgentEditor(state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; maxRetries?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }): Promise<{ ok: boolean }>;
+    saveAgentEditor(state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; maxRetries?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }): Promise<{ ok: boolean }>;
+    onAgentEditorInit(cb: (state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; maxRetries?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }) => void): () => void;
+    onAgentUpdated(cb: (state: { agent: { id: number; name: string; role: string; enabled: boolean; models: Record<'think' | 'act' | 'verify', RdModelBinding>; maxLoops?: number; maxRetries?: number; goal?: string; language?: 'ko' | 'en'; targetCategory?: 'web' | 'api' | 'android' | 'ios' | 'source'; systemPrompt?: string; safetyPolicy?: string }; profiles: RdModelBinding[]; defaultMaxLoops: number }) => void): () => void;
     onScanProgress(cb: (line: string) => void): () => void;
     onScanExecution(cb: (event: RdScanExecutionEvent) => void): () => void;
+    onWorkflowProgress(cb: (event: RdWorkflowProgressEvent) => void): () => void;
     onScanDone(cb: (result: RdScanResult) => void): () => void;
     listRunSessions(): Promise<{ ok: boolean; sessions: Array<{ runId: string; status: 'running' | 'completed' | 'failed' | 'cancelled'; phase: string; target: string; scenarioId: string; reportDir: string; checkpointPath?: string; startedAt: string; updatedAt: string; findingCount?: number; verifiedFindingCount?: number; resumable: boolean }> }>;
     resumeRun(runId: string): Promise<{ started: boolean; runId?: string; error?: string }>;
