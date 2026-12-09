@@ -79,7 +79,10 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Install desktop dependencies
         working-directory: electron
-        run: npm_config_arch=${{ matrix.arch }} npm ci
+        run: |
+          npm_config_arch=${{ matrix.arch }} npm_config_platform=darwin npm ci --foreground-scripts
+          npm_config_arch=${{ matrix.arch }} npm_config_platform=darwin node node_modules/electron/install.js
+          test -d node_modules/electron/dist/Electron.app
       - name: Build Rust worker
         working-directory: rust-core
         run: |
