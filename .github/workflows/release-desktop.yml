@@ -34,7 +34,7 @@ jobs:
         working-directory: rust-core
       - name: Build local GGUF runtime
         run: |
-          cmake -S cpp-native/third_party/llama.cpp -B build-llama-server -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF
+          cmake -S cpp-native/third_party/llama.cpp -B build-llama-server -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DGGML_NATIVE=OFF
           cmake --build build-llama-server --config Release --target llama-server -j 2
       - run: npm ci
         working-directory: electron
@@ -89,7 +89,7 @@ jobs:
       - name: Build local GGUF runtime
         run: |
           cmake -S cpp-native/third_party/llama.cpp -B build-llama-server \
-            -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}
           cmake --build build-llama-server --target llama-server -j 2
       - run: npm run package:macos
